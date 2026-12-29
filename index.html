@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="BatteryAgingFM: Action-conditioned lithium-ion battery aging forecasting across synthetic paired plans, PyBaMM SPMe, RWTH, and Oxford commercial cells." />
+    <title>BatteryAgingFM — Action-Conditioned Battery Aging Forecasting</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="assets/style.css" />
+  </head>
+  <body>
+    <div class="page">
+      <div class="topbar">
+        <span class="topbar-note" data-i18n="status">Research Project Page · Results Preview</span>
+        <div class="lang-switch" role="group" aria-label="Language">
+          <button type="button" data-lang="en" aria-pressed="true">EN</button>
+          <span aria-hidden="true">/</span>
+          <button type="button" data-lang="ko" aria-pressed="false">KO</button>
+        </div>
+      </div>
+
+      <header class="paper-header">
+        <h1>BatteryAgingFM</h1>
+        <p class="subtitle" data-i18n="subtitle">
+          Action-Conditioned Lithium-Ion Battery Aging Forecasting
+        </p>
+        <nav class="links" aria-label="Project links">
+          <a href="https://github.com/dovi0129/BatteryAgingFM" target="_blank" rel="noopener noreferrer">GitHub</a>
+          <a href="#results" data-i18n="navResults">Results</a>
+          <a href="#figures" data-i18n="navFigures">Figures</a>
+          <a href="#scope" data-i18n="navScope">Scope</a>
+          <span class="link-muted" data-i18n="codePrivate">Code &amp; Weights: Private (Research in Progress)</span>
+        </nav>
+      </header>
+
+      <section class="abstract" aria-labelledby="h-abstract">
+        <h2 id="h-abstract" data-i18n="abstractTitle">Abstract</h2>
+        <p data-i18n="abstractBody">
+          BatteryAgingFM estimates how two counterfactual charging and operating schedules alter a lithium-ion
+          battery's remaining capacity starting from the same partial-cycling history. Instead of forecasting along a
+          single fixed protocol, it rolls out paired plans together to predict the capacity difference
+          <em>D</em> = 100(<em>Q</em><sub>B</sub> &minus; <em>Q</em><sub>A</sub>)/<em>Q</em><sub>n</sub> in percentage
+          points of nominal capacity, attaches calibrated 80% conformal intervals, and abstains when the sign cannot be
+          separated from noise. Across synthetic paired-plan suites, cross-engine PyBaMM SPMe tests, and 60 commercial
+          cells (RWTH Aachen and Oxford Path Dependent Part 3), decoupling physical operating episodes from fixed
+          storage slots eliminates out-of-distribution charge-timing sign inversion and reduces real-cell few-shot
+          capacity error by more than 6&times;.
+        </p>
+      </section>
+
+      <section class="highlights" aria-label="Key quantitative highlights">
+        <div class="stat">
+          <div class="stat-value">46.1% &rarr; 85.7%</div>
+          <div class="stat-label" data-i18n="stat1">OOD charge-timing direction <span class="nowrap">(v1 &rarr; v2-B)</span></div>
+        </div>
+        <div class="stat">
+          <div class="stat-value">17.69 &rarr; 2.40 pp</div>
+          <div class="stat-label" data-i18n="stat2">RWTH 48-cell K=3 MAE <span class="nowrap">(v1 &rarr; v2-B)</span></div>
+        </div>
+        <div class="stat">
+          <div class="stat-value">5.80 &rarr; 2.92 pp</div>
+          <div class="stat-label" data-i18n="stat3">12 h repacking worst-phase MAE <span class="nowrap">(v2-B &rarr; v2.1-B)</span></div>
+        </div>
+        <div class="stat">
+          <div class="stat-value">29 ms / 34 ms</div>
+          <div class="stat-label" data-i18n="stat4">Local WASM 384-day pair rollout (Chrome / Firefox p95)</div>
+        </div>
+      </section>
+
+      <section id="overview" aria-labelledby="h-overview">
+        <h2 id="h-overview" data-i18n="overviewTitle">Overview</h2>
+        <ul class="tight-list">
+          <li data-i18n="ov1">
+            <strong>Shift- and split-invariant episode representation.</strong> Replacing fixed-slot frame convolutions
+            with duration-weighted physical episode summaries prevents extra rest or braking events from shifting slot
+            indices and flipping schedule-comparison signs.
+          </li>
+          <li data-i18n="ov2">
+            <strong>Unbounded linear-skip few-shot adaptation.</strong> Passing recent reference-test residuals
+            linearly at <em>K</em> &ge; 1 avoids saturation on commercial capacity knees while keeping <em>K</em> = 0
+            strictly zero-shot.
+          </li>
+          <li data-i18n="ov3">
+            <strong>Window-phase and short-history robustness (v2.1).</strong> Random-phase 12-hour observation
+            repacking and short-history branching align synthetic training histories with fixed-window commercial logs.
+          </li>
+        </ul>
+      </section>
+
+      <section id="results" aria-labelledby="h-results">
+        <h2 id="h-results" data-i18n="resultsTitle">Quantitative Results</h2>
+        <p class="section-note" data-i18n="resultsNote">
+          All values are 3-seed means in percentage points of nominal capacity (pp). Conformal 80% intervals are
+          calibrated exclusively on the synthetic calibration split (1,024 cells). Bold marks the best value per row.
+          Model generations: <code>v1</code> (fixed-slot baseline), <code>v2-A/B</code> (episode-invariant, trained on
+          standard dynamics alone or with knee/slow-fade cells), and <code>v2.1-A/B</code> (adding 12 h window
+          repacking and short-history branching).
+        </p>
+
+        <h3 data-i18n="t1Title">Table 1. Paired operating-plan forecasting (D MAE in pp, excluding zero-difference controls)</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th data-i18n="colBench">Benchmark</th>
+                <th class="num">Zero (D=0)</th>
+                <th class="num">v1</th>
+                <th class="num">v2-A</th>
+                <th class="num">v2-B</th>
+                <th class="num">v2.1-A</th>
+                <th class="num">v2.1-B</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>test_id</code> (1,024 cells)</td>
+                <td class="num">0.0904</td>
+                <td class="num">0.0722</td>
+                <td class="num">0.0665</td>
+                <td class="num"><strong>0.0644</strong></td>
+                <td class="num">0.0669</td>
+                <td class="num">0.0652</td>
+              </tr>
+              <tr>
+                <td><code>test_ood</code> (1,024 cells)</td>
+                <td class="num">0.1123</td>
+                <td class="num">0.1232</td>
+                <td class="num"><strong>0.0901</strong></td>
+                <td class="num">0.0966</td>
+                <td class="num">0.0931</td>
+                <td class="num">0.0917</td>
+              </tr>
+              <tr>
+                <td data-i18n="rowOodDir"><code>test_ood</code> charge-timing direction (fixed rule: 85.0%)</td>
+                <td class="num">&ndash;</td>
+                <td class="num">46.1%</td>
+                <td class="num">84.4%</td>
+                <td class="num"><strong>85.7%</strong></td>
+                <td class="num">84.7%</td>
+                <td class="num">85.3%</td>
+              </tr>
+              <tr>
+                <td><code>short_test</code> (512 cells, 16&ndash;128 ep)</td>
+                <td class="num">0.0912</td>
+                <td class="num">&ndash;</td>
+                <td class="num"><strong>0.0669</strong></td>
+                <td class="num">0.0734</td>
+                <td class="num">0.0681</td>
+                <td class="num">0.0708</td>
+              </tr>
+              <tr>
+                <td><code>ext_test</code> (512 cells, std / knee / slow-fade)</td>
+                <td class="num">0.1646</td>
+                <td class="num">&ndash;</td>
+                <td class="num">0.1602</td>
+                <td class="num"><strong>0.1521</strong></td>
+                <td class="num">0.1605</td>
+                <td class="num">0.1535</td>
+              </tr>
+              <tr>
+                <td>PyBaMM SPMe <code>interstitial</code> (96 pairs)</td>
+                <td class="num"><strong>0.0009</strong></td>
+                <td class="num">0.0106</td>
+                <td class="num">0.0141</td>
+                <td class="num">0.0319</td>
+                <td class="num">0.0247</td>
+                <td class="num">0.0283</td>
+              </tr>
+              <tr>
+                <td>PyBaMM SPMe <code>solvent</code> (96 pairs)</td>
+                <td class="num"><strong>0.0001</strong></td>
+                <td class="num">0.0103</td>
+                <td class="num">0.0140</td>
+                <td class="num">0.0323</td>
+                <td class="num">0.0248</td>
+                <td class="num">0.0287</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 data-i18n="t2Title">Table 2. Commercial real-cell transfer and 12 h repacking error (current Q MAE in pp, common queries)</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th data-i18n="colBench2">Benchmark</th>
+                <th data-i18n="colBase">Field baseline</th>
+                <th class="num">v1</th>
+                <th class="num">v2-A</th>
+                <th class="num">v2-B</th>
+                <th class="num">v2.1-A</th>
+                <th class="num">v2.1-B</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td data-i18n="rowRepack">12 h window repacking (1,024 val cells, 4 phases)</td>
+                <td>&ndash;</td>
+                <td class="num">&ndash;</td>
+                <td class="num">3.63&ndash;4.49</td>
+                <td class="num">3.68&ndash;5.80</td>
+                <td class="num">2.92&ndash;3.26</td>
+                <td class="num"><strong>2.64&ndash;2.92</strong></td>
+              </tr>
+              <tr>
+                <td>RWTH 48 cells, <code>K=0</code> (625 common)</td>
+                <td><code>hist_gbdt</code> 34.78</td>
+                <td class="num">36.12</td>
+                <td class="num">37.93</td>
+                <td class="num">42.05</td>
+                <td class="num"><strong>33.17</strong></td>
+                <td class="num">34.48</td>
+              </tr>
+              <tr>
+                <td>RWTH 48 cells, <code>K=3</code> (625 common)</td>
+                <td><code>linear_efc</code> <strong>1.85</strong> / <code>last_rpt</code> 5.22</td>
+                <td class="num">17.69</td>
+                <td class="num">2.69</td>
+                <td class="num">2.40</td>
+                <td class="num">2.79</td>
+                <td class="num">2.63</td>
+              </tr>
+              <tr>
+                <td>Oxford Part 3, 12 cells, <code>K=0</code> (70 common)</td>
+                <td><code>hist_gbdt</code> <strong>2.82</strong> / <code>nominal</code> 13.21</td>
+                <td class="num">&ndash;</td>
+                <td class="num">3.58</td>
+                <td class="num">7.81</td>
+                <td class="num">5.19</td>
+                <td class="num">4.92</td>
+              </tr>
+              <tr>
+                <td>Oxford Part 3, 12 cells, <code>K=3</code> (70 common)</td>
+                <td><code>hist_gbdt</code> <strong>0.76</strong> / <code>linear_efc</code> 1.04</td>
+                <td class="num">&ndash;</td>
+                <td class="num">3.19</td>
+                <td class="num">3.65</td>
+                <td class="num">3.23</td>
+                <td class="num">3.44</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="figures" aria-labelledby="h-figures">
+        <h2 id="h-figures" data-i18n="figuresTitle">Key Figures</h2>
+
+        <figure class="paper-fig">
+          <a href="figures/fig_axes_comparison.png" target="_blank" rel="noopener noreferrer">
+            <img src="figures/fig_axes_comparison.png" alt="Eight-axis comparison of paired-plan D MAE and real-cell Q MAE across v1, v2-A, v2-B, v2.1-A, and v2.1-B" />
+          </a>
+          <figcaption data-i18n="cap1">
+            <strong>Figure 1. Eight-axis benchmark summary.</strong> Left: paired-plan difference <em>D</em> MAE across
+            four synthetic splits and two PyBaMM SPMe laws (3-seed mean and min&ndash;max range). Right: current
+            capacity <em>Q</em> MAE on commercial RWTH and Oxford Part 3 cells at <em>K</em> = 0, 1, 3.
+          </figcaption>
+        </figure>
+
+        <figure class="paper-fig">
+          <a href="figures/fig_ood_charge_timing.png" target="_blank" rel="noopener noreferrer">
+            <img src="figures/fig_ood_charge_timing.png" alt="Oriented mean D curves for charge timing on test_id and test_ood comparing ground truth, v1, v2-A, and v2-B" />
+          </a>
+          <figcaption data-i18n="cap2">
+            <strong>Figure 2. Out-of-distribution charge-timing recovery.</strong> Mean oriented capacity difference
+            (95% cell bootstrap intervals) on <code>test_id</code> and <code>test_ood</code>. Removing positional
+            convolutions resolves the sign inversion of <code>v1</code> (46.1%) so <code>v2-A</code> and
+            <code>v2-B</code> track ground truth out to 1,000 days (84.4&ndash;85.7%).
+          </figcaption>
+        </figure>
+
+        <figure class="paper-fig">
+          <a href="figures/fig_rwth_adaptation.png" target="_blank" rel="noopener noreferrer">
+            <img src="figures/fig_rwth_adaptation.png" alt="RWTH commercial cell K=1 and K=3 capacity trajectories for median, 90th percentile, and worst cells comparing v1 and v2-B" />
+          </a>
+          <figcaption data-i18n="cap3">
+            <strong>Figure 3. Few-shot adaptation on commercial RWTH cells.</strong> Representative median, 90th
+            percentile, and worst cells (ranked by <code>v2-B</code> <em>K</em> = 3 error, seed 17). The linear-skip
+            adapter tracks capacity knees where bounded <code>v1</code> adaptation saturates, lowering 48-cell
+            <em>K</em> = 3 MAE from 17.69 pp to 2.40 pp (88% interval coverage in <code>v2.1</code>).
+          </figcaption>
+        </figure>
+
+        <figure class="paper-fig">
+          <a href="figures/fig_repack_and_vmin.png" target="_blank" rel="noopener noreferrer">
+            <img src="figures/fig_repack_and_vmin.png" alt="Current Q MAE across 12-hour window repacking phases and predicted Q shift under minimum-voltage perturbation" />
+          </a>
+          <figcaption data-i18n="cap4">
+            <strong>Figure 4. Window-repacking stability and low-voltage sensitivity.</strong> Left: 12-hour
+            observation repacking across four phases on 1,024 validation cells; <code>v2.1-B</code> lowers worst-phase
+            MAE from 5.80 pp to 2.92 pp and cuts &lt;&minus;10 pp outliers from 15.7% to 0.11%. Right: shifting the
+            minimum voltage over the last 10 episodes reveals why knee-trained arms (<code>v2-B</code>,
+            <code>v2.1-B</code>) show larger downward shifts than standard-only <code>v2-A</code>.
+          </figcaption>
+        </figure>
+      </section>
+
+      <section id="scope" aria-labelledby="h-scope">
+        <h2 id="h-scope" data-i18n="scopeTitle">Scope &amp; Limitations</h2>
+        <ul class="tight-list">
+          <li data-i18n="lim1">
+            <strong>Cross-engine physics scale (PyBaMM SPMe).</strong> Under uncalibrated literature SEI parameters
+            (<code>OKane2022</code>), nonzero 32-day schedule differences are 19&ndash;260&times; smaller than in
+            <code>test_id</code>; all neural models have higher <em>D</em> MAE than the zero baseline (<code>D=0</code>)
+            on SPMe and on the synthetic slow-fade stratum.
+          </li>
+          <li data-i18n="lim2">
+            <strong>Real-cell counterfactual scope and tabular baselines.</strong> Commercial datasets contain a single
+            observed protocol per cell, so RWTH and Oxford Part 3 evaluate capacity <em>Q</em> rather than paired
+            difference <em>D</em>. At <em>K</em> = 3, <code>linear_efc</code> achieves lower error on RWTH (1.85 pp) and
+            <code>hist_gbdt</code> / <code>linear_efc</code> achieve lower error on Oxford Part 3 (0.76 / 1.04 pp).
+          </li>
+          <li data-i18n="lim3">
+            <strong>High-rate schedule permutations (2&ndash;3 C).</strong> Above the 1 C training ceiling
+            (<code>test_ood</code> <code>ess_permute</code>), self-heating reverses 35.2% of ground-truth signs;
+            <code>v2</code> and <code>v2.1</code> retain low-rate signs (~45% direction accuracy).
+          </li>
+          <li data-i18n="lim4">
+            <strong>Evaluation status of real datasets.</strong> Oxford Part 3 served as a blind held-out test for
+            <code>v2</code>; for <code>v2.1</code>, both RWTH and Oxford Part 3 were previously seen test sets.
+          </li>
+        </ul>
+      </section>
+
+      <footer class="paper-footer">
+        <p data-i18n="footNote">
+          Training code, simulator implementation, and exported ONNX weights are kept in a private repository while
+          follow-up research is ongoing.
+        </p>
+        <p class="sources" data-i18n="footSources">
+          <strong>Public datasets referenced:</strong>
+          RWTH Aachen 48-cell dataset, Li et al. (2021), <em>Journal of Power Sources</em>
+          (<a href="https://doi.org/10.1016/j.jpowsour.2021.230024" target="_blank" rel="noopener noreferrer">DOI</a>,
+          <a href="https://publications.rwth-aachen.de/record/818642" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>) &middot;
+          Oxford Path Dependent Battery Degradation Dataset 3
+          (<a href="https://ora.ox.ac.uk/objects/uuid:78f66fa8-deb9-468a-86f3-63983a7391a9" target="_blank" rel="noopener noreferrer">ORA</a>, ODbL) &middot;
+          PyBaMM (BSD-3-Clause).
+        </p>
+      </footer>
+    </div>
+    <script src="assets/lang.js"></script>
+  </body>
+</html>
